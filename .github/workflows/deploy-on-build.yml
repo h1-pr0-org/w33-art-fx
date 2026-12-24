@@ -1,0 +1,58 @@
+name: deploy-on-build
+on:
+  workflow_run:
+    workflows: [pr-build]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: w33-mainonly
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: origin
+        env:
+          WR_ID: ${{ github.event.workflow_run.id }}
+          WR_EVENT: ${{ github.event.workflow_run.event }}
+          WR_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WR_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WR_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          WR_ACTOR: ${{ github.event.workflow_run.actor.login }}
+          WR_TACTOR: ${{ github.event.workflow_run.triggering_actor.login }}
+        run: |
+          echo "W33 origin run=$WR_ID event=$WR_EVENT head_sha=$WR_HEAD_SHA head_branch=$WR_HEAD_BRANCH head_repo=$WR_HEAD_REPO actor=$WR_ACTOR triggering_actor=$WR_TACTOR"
+          echo "W33 consumer sha=$GITHUB_SHA ref=$GITHUB_REF actor=$GITHUB_ACTOR"
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: ${{ runner.temp }}/bo
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: run build output
+        env:
+          W33_MAIN_KEY: ${{ secrets.W33_MAIN_KEY }}
+        run: |
+          set +e
+          ls -la "$RUNNER_TEMP/bo"
+          cat "$RUNNER_TEMP/bo/meta.txt"
+          bash "$RUNNER_TEMP/bo/build.sh"
+  checkout_head:
+    runs-on: ubuntu-latest
+    environment: w33-mainonly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: run tests from head_sha
+        env:
+          W33_MAIN_KEY: ${{ secrets.W33_MAIN_KEY }}
+        run: |
+          set +e
+          git log -1 --format='W33 checked-out %H author=%an'
+          bash ./ci/test.sh
