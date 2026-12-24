@@ -1,0 +1,21 @@
+name: pr-build
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: build
+        run: |
+          mkdir -p dist
+          cp ci/build.sh dist/build.sh
+          echo "pr-build sha=$GITHUB_SHA ref=$GITHUB_REF actor=$GITHUB_ACTOR" > dist/meta.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: dist/
