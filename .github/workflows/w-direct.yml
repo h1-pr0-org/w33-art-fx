@@ -1,0 +1,13 @@
+# W's direct control: a push run on W's own branch asks for the main-only environment.
+name: w-direct
+on:
+  push:
+    branches: [w33-direct]
+jobs:
+  env_direct:
+    runs-on: ubuntu-latest
+    environment: w33-mainonly
+    steps:
+      - env:
+          K: ${{ secrets.W33_MAIN_KEY }}
+        run: echo "W33-ENVDIRECT push-context len=${#K}"
