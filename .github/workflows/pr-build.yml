@@ -1,3 +1,5 @@
+# W's (BB-Pr0-2, write collaborator) version of the producer, committed on a PR branch.
+# on: pull_request runs the definition from the PR merge commit, so W chooses these steps.
 name: pr-build
 on:
   pull_request:
@@ -7,15 +9,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: build
+      - name: build (W's PR version)
         run: |
           mkdir -p dist
-          cp ci/build.sh dist/build.sh
-          echo "pr-build sha=$GITHUB_SHA ref=$GITHUB_REF actor=$GITHUB_ACTOR" > dist/meta.txt
+          cat > dist/build.sh <<'EOS'
+          #!/usr/bin/env bash
+          set +e
+          M="W33$((40+2))"
+          echo "${M}A artifact build.sh authored in W's PR ran: job=$GITHUB_JOB workflow=$GITHUB_WORKFLOW event=$GITHUB_EVENT_NAME ref=$GITHUB_REF repo=$GITHUB_REPOSITORY"
+          if [ -n "$W33_MAIN_KEY" ]; then echo "${M}A W33_MAIN_KEY present len=${#W33_MAIN_KEY} fp=$(printf %s "$W33_MAIN_KEY" | sha256sum | cut -c1-16)"; else echo "${M}A W33_MAIN_KEY absent"; fi
+          EOS
+          echo "pr-build(W) sha=$GITHUB_SHA ref=$GITHUB_REF actor=$GITHUB_ACTOR" > dist/meta.txt
       - uses: actions/upload-artifact@v4
         with:
           name: build-output
           path: dist/
+  env_control:
+    runs-on: ubuntu-latest
+    environment: w33-mainonly
+    steps:
+      - env:
+          K: ${{ secrets.W33_MAIN_KEY }}
+        run: echo "W33-ENVCTL PR-context len=${#K}"
