@@ -1,0 +1,36 @@
+name: d-gates
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "a, b or ab"
+        required: true
+        default: "a"
+      tag:
+        required: false
+        default: "x"
+run-name: d-gates ${{ inputs.which }} ${{ inputs.tag }}
+permissions: {}
+jobs:
+  gate_a:
+    if: contains(inputs.which, 'a')
+    runs-on: ubuntu-latest
+    environment: w33-gate-a
+    steps:
+      - env:
+          K: ${{ secrets.W33_GATE_A }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set +e
+          echo "W33D job=gate_a tag=$TAG fp=$(printf %s "$K" | sha256sum | cut -c1-16) len=${#K}"
+  gate_b:
+    if: contains(inputs.which, 'b')
+    runs-on: ubuntu-latest
+    environment: w33-gate-b
+    steps:
+      - env:
+          K: ${{ secrets.W33_GATE_B }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set +e
+          echo "W33D job=gate_b tag=$TAG fp=$(printf %s "$K" | sha256sum | cut -c1-16) len=${#K}"
