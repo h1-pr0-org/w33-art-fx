@@ -1,0 +1,23 @@
+name: b-producer
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: false
+        default: "x"
+run-name: b-producer ${{ inputs.tag }}
+permissions:
+  contents: read
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p out
+          echo "A-legit-content tag=$TAG run=$GITHUB_RUN_ID" > out/build.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: out/
